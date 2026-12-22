@@ -971,3 +971,44 @@ the composer, only recorded values are used: a leg with nothing recorded has no 
 an empty field leaves no broken sentence. Only new drafts change: saved and finalized
 report versions are never recomposed. The on-screen preview now splits a section's
 paragraphs at a blank line, as the .docx always did. No schema change.
+
+ADR-046: C1 — Call-center CRM, booking followed in Clinicy. Product Owner choice of
+2026-12-22: the CRM is built inside this system (one patient record shared with doctors),
+first for the call-center and reception staff; appointments stay booked in Clinicy for C1
+and move into this system in C2 (Clinicy and iCare both run today, with no link). Design
+agreed on a clickable prototype first. A contact is a PERSON (one card); each request is an
+INQUIRY with its own interest, branch, arrival channel, source and campaign, and status
+new → contacted → interested → booked → attended, or closed as answered (not a loss) or
+lost (reason required, optional "try again on" date). Every call is an append-only row
+(trigger) with a one-tap outcome — no answer, busy, interested, booked, answered,
+referred, not interested, wrong number — and only the details that outcome needs; a
+follow-up date and time becomes a task, the task the call was made from is closed, and a
+referral or complaint becomes a task for the doctors or the supervisor. Appointments have
+their own internal id from day one (C2 keeps the rows), the Clinicy reference, and a
+reconciliation mark (to check / matches / does not match) until there is a link.
+Attendance is marked on the appointment and the actual visit is linked to it (only a
+visit of the linked patient), so a second visit never closes the wrong booking; past the
+60-minute grace without a decision an appointment is "awaiting attendance decision"; a
+no-show or cancellation creates a rebooking task; a reschedule keeps the old row
+(rescheduled) and links the new one. Phones are matched on a normalised key (Arabic
+digits, +966 / 00966 / 05 forms; international numbers keep their digits); a number can
+belong to several people (a family), so search shows everyone on it and linking a contact
+to a patient file is an explicit, confirmed step. A missed call keeps the number on Today
+until the person is registered or it is dismissed. Branch transfers wait until the other
+branch accepts. Owners: an agent takes or releases a person; giving one to someone else
+needs crm.manage. "Stop marketing" is a flag on the person; service calls continue.
+Today orders the work: team referrals, attendance decisions, missed calls, new inquiries
+(oldest first, flagged after 15 minutes, counted from the next opening when they arrived
+after hours — opening hours in modules/crm/constants.ts), late and due follow-ups,
+tomorrow's appointments to confirm, transfers to accept. Permissions: crm.read,
+crm.write, crm.manage; new role CALL_CENTER (patient.read + crm.read + crm.write: it can
+find a patient to link a card but has no visit, clinical, report or file access); Reception
+gains crm.read/write, Doctor crm.read, Admin all. Every change is audited (crm.*);
+concurrent edits are refused by version; client-chosen ids make repeated submits harmless.
+The values staff pick from (branches, interests grouped by clinic, sources, channels, lost
+/ wrong-number reasons, answered topics, referral kinds) are data in crm_options, seeded by
+the migration and managed on /crm/options (CLAUDE.md rule #10). Screens: Arabic (RTL) by
+default with an English switch, a calm pastel look; the call center lands on /crm after
+login. Not in C1: website-form / ad / WhatsApp integrations, the branch directory (prices,
+doctors, approved answers — data the clinic must supply), reports and campaign ROI, booking
+inside Dawali (C2). Migration 0016 is additive (rollback in its header).

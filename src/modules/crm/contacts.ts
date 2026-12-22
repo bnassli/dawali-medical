@@ -582,6 +582,14 @@ export async function searchCrm(db: Database, actor: ActorContext, query: string
           ilike(patients.firstName, like),
           ilike(patients.lastName, like),
           sql`(${patients.firstName} || ' ' || ${patients.lastName}) ILIKE ${like}`,
+          // A file number with letters (e.g. "F-1234").
+          inArray(
+            patients.id,
+            db
+              .select({ id: patientExternalIds.patientId })
+              .from(patientExternalIds)
+              .where(and(eq(patientExternalIds.system, EXTERNAL_ID_SYSTEMS.ICARE_FILE_NO), sql`lower(${patientExternalIds.value}) = lower(${q})`)),
+          ),
         );
     if (tail.length >= 3 || !looksLikeNumber) {
       patientRows = await db

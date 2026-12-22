@@ -188,7 +188,8 @@ describe("C1 CRM: callers, calls, appointments, follow-ups (ADR-046)", () => {
     expect(r.contacts.map((c) => c.id)).toEqual([id]);
     expect(r.patients.map((p) => p.fileNo)).toEqual([`F-${s}`]);
     // By file number too.
-    expect((await searchCrm(db, agent, `F-${s}`)).patients.length + (await searchCrm(db, agent, `Khaled-${s}`)).patients.length).toBeGreaterThan(0);
+    expect((await searchCrm(db, agent, `F-${s}`)).patients.map((p) => p.id)).toEqual([patient.id]);
+    expect((await searchCrm(db, agent, `Khaled-${s}`)).patients.map((p) => p.id)).toEqual([patient.id]);
 
     // Opening a card from the file links it.
     const fromFile = randomUUID();
