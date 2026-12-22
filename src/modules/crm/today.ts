@@ -1,7 +1,7 @@
 import { alias } from "drizzle-orm/pg-core";
 import { and, asc, eq, gte, isNotNull, isNull } from "drizzle-orm";
 import type { Database } from "@/db/client";
-import { crmAppointments, crmContacts, crmInquiries, crmMissedCalls, crmOptions, users } from "@/db/schema";
+import { crmContacts, crmInquiries, crmMissedCalls, crmOptions, users } from "@/db/schema";
 import { PERMISSIONS } from "@/modules/permissions/constants";
 import { requirePermission } from "@/modules/permissions/service";
 import type { ActorContext } from "@/modules/permissions/types";
