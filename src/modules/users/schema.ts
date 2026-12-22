@@ -7,6 +7,7 @@ const roleCodeSchema = z.enum([
   ROLES.NURSE_ASSISTANT,
   ROLES.RECEPTION,
   ROLES.INVENTORY,
+  ROLES.CALL_CENTER,
 ]);
 
 export const createUserSchema = z.object({

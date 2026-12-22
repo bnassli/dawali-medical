@@ -28,6 +28,9 @@ export const PERMISSIONS = {
   INVENTORY_READ: "inventory.read",
   INVENTORY_MANAGE: "inventory.manage",
   INVENTORY_CONSUME: "inventory.consume",
+  CRM_READ: "crm.read",
+  CRM_WRITE: "crm.write",
+  CRM_MANAGE: "crm.manage",
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -64,6 +67,10 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionCode, string> = {
   [PERMISSIONS.INVENTORY_MANAGE]:
     "Manage products and suppliers; receive, transfer and adjust stock",
   [PERMISSIONS.INVENTORY_CONSUME]: "Record materials used on a patient's visit",
+  [PERMISSIONS.CRM_READ]: "View CRM callers, calls, appointments being followed and follow-up tasks (no clinical data)",
+  [PERMISSIONS.CRM_WRITE]:
+    "Register callers, log calls, follow Clinicy appointments and follow-up tasks, link a caller to a patient",
+  [PERMISSIONS.CRM_MANAGE]: "Manage CRM lists (sources, interests, lost reasons) and reassign callers",
 };
 
 export const ROLES = {
@@ -72,6 +79,7 @@ export const ROLES = {
   NURSE_ASSISTANT: "NURSE_ASSISTANT",
   RECEPTION: "RECEPTION",
   INVENTORY: "INVENTORY",
+  CALL_CENTER: "CALL_CENTER",
 } as const;
 
 export type RoleCode = (typeof ROLES)[keyof typeof ROLES];
@@ -82,6 +90,7 @@ export const ROLE_NAMES: Record<RoleCode, string> = {
   [ROLES.NURSE_ASSISTANT]: "Nurse / Assistant",
   [ROLES.RECEPTION]: "Reception",
   [ROLES.INVENTORY]: "Inventory",
+  [ROLES.CALL_CENTER]: "Call center / Patient coordinator",
 };
 
 export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
@@ -105,6 +114,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     PERMISSIONS.REPORT_FINALIZE,
     PERMISSIONS.INVENTORY_READ,
     PERMISSIONS.INVENTORY_CONSUME,
+    // C1 (ADR-046): a doctor sees who is being followed up, read-only.
+    PERMISSIONS.CRM_READ,
   ],
   [ROLES.NURSE_ASSISTANT]: [
     PERMISSIONS.PATIENT_READ,
@@ -122,7 +133,15 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     PERMISSIONS.PATIENT_OPTION_ADD,
     PERMISSIONS.VISIT_READ,
     PERMISSIONS.VISIT_CREATE,
+    // C1 (ADR-046): reception registers walk-in inquiries, marks attendance and
+    // links the visit to the appointment.
+    PERMISSIONS.CRM_READ,
+    PERMISSIONS.CRM_WRITE,
   ],
   // Storekeeper (I1, ADR-035): stock only, no patient data.
   [ROLES.INVENTORY]: [PERMISSIONS.INVENTORY_READ, PERMISSIONS.INVENTORY_MANAGE],
+  // C1 (ADR-046): the call center works on callers and appointments. It may find a
+  // patient by name / phone / file number to link a caller, but it has no visit,
+  // clinical, report or file access: no diagnosis, images or reports.
+  [ROLES.CALL_CENTER]: [PERMISSIONS.PATIENT_READ, PERMISSIONS.CRM_READ, PERMISSIONS.CRM_WRITE],
 };
