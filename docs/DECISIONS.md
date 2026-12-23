@@ -1037,3 +1037,10 @@ Call log (same step): `/crm/calls` lists every call logged on a day, newest firs
 person, direction, outcome, note and who logged it, filtered by outcome, direction, agent and
 name or number, with a count per outcome. It is read-only (calls stay append-only and are
 logged from the card); it is readable with crm.read and shows at most 300 rows a day.
+Agent report (same step): `/crm/agent-report` shows, for a period of up to 92 days (today, yesterday,
+last 7 days, this month or chosen dates), each agent's calls (inbound / outbound), calls where
+someone answered (any outcome but no answer and busy), bookings, booking rate (bookings ÷
+reached calls), follow-ups done and done on time, and the follow-ups they own that are overdue
+now. A manager (crm.manage) sees every agent and the total; an agent (crm.write) sees only their
+own row; doctors (crm.read only) do not see it. Counts only, no caller names or notes. No new
+table or migration: it reads crm_calls and crm_tasks.

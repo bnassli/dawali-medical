@@ -5,6 +5,7 @@ export * from "./options";
 export * from "./contacts";
 export * from "./calls";
 export * from "./call-log";
+export * from "./report";
 export * from "./appointments";
 export * from "./tasks";
 export * from "./today";

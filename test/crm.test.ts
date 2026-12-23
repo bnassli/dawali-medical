@@ -5,6 +5,7 @@ import type { Database } from "@/db/client";
 import { auditLogs, crmAppointments, crmCalls, crmInquiries, crmTasks } from "@/db/schema";
 import {
   addCrmOption,
+  agentReport,
   answerableFrom,
   completeTask,
   createContact,
@@ -481,6 +482,42 @@ describe("C1 CRM: callers, calls, appointments, follow-ups (ADR-046)", () => {
     const inbound = (await listCallLog(db, agent, { date: day, q: s, direction: "inbound" }, { timeZone: TZ })).rows;
     expect(inbound.map((r) => [r.contactId, r.direction])).toEqual([[b.id, "inbound"]]);
     await expect(listCallLog(db, storekeeper, { date: day }, { timeZone: TZ })).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("the agent report counts calls, bookings and follow-ups per agent; an agent sees only their own row", async () => {
+    const day = "2027-03-10";
+    const at = (time: string) => zonedToUtc(day, time, TZ);
+    const a = await newCaller(undefined, randomMobile(), at("12:00"));
+    const b = await newCaller(undefined, randomMobile(), at("12:00"));
+    const before = await agentReport(db, admin, { from: day, to: day }, { now: at("20:00"), timeZone: TZ });
+    const row = (r: Awaited<ReturnType<typeof agentReport>>, id: string) => r.rows.find((x) => x.agentId === id)!;
+    const lateTask = randomUUID();
+    const onTimeTask = randomUUID();
+    const openTask = randomUUID();
+    await createTask(db, agent, { id: lateTask, contactId: a.id, reason: "Call back", date: day, time: "12:30" }, clock(at("12:00")));
+    await createTask(db, agent, { id: onTimeTask, contactId: b.id, reason: "Call back", date: day, time: "15:00" }, clock(at("12:00")));
+    await createTask(db, agent, { id: openTask, contactId: b.id, reason: "Send prices", date: day, time: "16:00" }, clock(at("12:00")));
+    await call(a.id, { outcome: "no_answer", taskId: lateTask }, at("13:00"));
+    await call(b.id, { outcome: "booked", direction: "inbound", taskId: onTimeTask, booking: { appointmentId: randomUUID(), clinicyRef: `R-${randomUUID().slice(0, 6)}`, date: "2027-03-12", time: "14:00", doctorName: null, branchId: opt("branch", "الرياض") } }, at("14:00"));
+    await call(a.id, { outcome: "busy" }, at("15:00"), agent2);
+    const after = await agentReport(db, admin, { from: day, to: day }, { now: at("20:00"), timeZone: TZ });
+    expect(after.team).toBe(true);
+    const mine = row(after, agent.userId);
+    const was = row(before, agent.userId);
+    expect(mine.calls - was.calls).toBe(2);
+    expect(mine.inbound - was.inbound).toBe(1);
+    expect(mine.reached - was.reached).toBe(1);
+    expect(mine.booked - was.booked).toBe(1);
+    expect(mine.followUpsDone - was.followUpsDone).toBe(2);
+    expect(mine.followUpsOnTime - was.followUpsOnTime).toBe(1);
+    expect(mine.overdueNow - was.overdueNow).toBe(1);
+    expect(row(after, agent2.userId).calls - row(before, agent2.userId).calls).toBe(1);
+    expect(after.total.calls).toBe(after.rows.reduce((s, r) => s + r.calls, 0));
+    const own = await agentReport(db, agent, { from: day, to: day }, { now: at("20:00"), timeZone: TZ });
+    expect(own.team).toBe(false);
+    expect(own.rows.map((r) => r.agentId)).toEqual([agent.userId]);
+    await expect(agentReport(db, agent, { from: day, to: "2027-09-01" }, { timeZone: TZ })).rejects.toBeInstanceOf(CrmError);
+    await expect(agentReport(db, doctor, { from: day, to: day }, { timeZone: TZ })).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("the card's history shows owner changes and transfers beside the calls", async () => {

@@ -22,6 +22,7 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
     { href: "/crm/calls", label: d.navCalls, icon: "calls" as const },
     { href: "/crm/appointments", label: d.navAppointments, icon: "appointments" as const, count: k.toConfirm },
     { href: "/crm/tasks", label: d.navTasks, icon: "tasks" as const, count: k.followUps },
+    ...(actor.permissions.has(PERMISSIONS.CRM_WRITE) ? [{ href: "/crm/agent-report", label: d.navReports, icon: "reports" as const }] : []),
     ...(actor.permissions.has(PERMISSIONS.CRM_MANAGE) ? [{ href: "/crm/options", label: d.navOptions, icon: "options" as const }] : []),
   ];
   const me = avatar(actor.displayName);
