@@ -477,6 +477,9 @@ describe("C1 CRM: callers, calls, appointments, follow-ups (ADR-046)", () => {
     expect((await listCallLog(db, agent, { date: day, q: s, outcome: "busy" }, { timeZone: TZ })).rows.map((r) => r.contactId)).toEqual([b.id]);
     expect((await listCallLog(db, agent, { date: day, q: s, agentId: agent2.userId }, { timeZone: TZ })).rows).toHaveLength(1);
     expect((await listCallLog(db, agent, { date: day, q: b.phone }, { timeZone: TZ })).rows).toHaveLength(1);
+    await call(b.id, { outcome: "interested", direction: "inbound" }, at("16:00"));
+    const inbound = (await listCallLog(db, agent, { date: day, q: s, direction: "inbound" }, { timeZone: TZ })).rows;
+    expect(inbound.map((r) => [r.contactId, r.direction])).toEqual([[b.id, "inbound"]]);
     await expect(listCallLog(db, storekeeper, { date: day }, { timeZone: TZ })).rejects.toBeInstanceOf(ForbiddenError);
   });
 

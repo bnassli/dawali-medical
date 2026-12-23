@@ -94,6 +94,8 @@ export function CallPanel({
   const router = useRouter();
   const [callId, setCallId] = useState(newMutationId);
   const [apptId, setApptId] = useState(newMutationId);
+  // Whether the person called us or we called them; staff choose it each time (outbound by default).
+  const [direction, setDirection] = useState<"inbound" | "outbound">("outbound");
   const [outcome, setOutcome] = useState<CallOutcome | null>(null);
   const [need, setNeed] = useState("");
   const [bestTime, setBestTime] = useState("");
@@ -124,6 +126,7 @@ export function CallPanel({
   function reset() {
     setCallId(newMutationId());
     setApptId(newMutationId());
+    setDirection("outbound");
     setOutcome(null);
     setNeed("");
     setBestTime("");
@@ -149,7 +152,7 @@ export function CallPanel({
         contactId,
         inquiryId,
         taskId,
-        direction: "outbound",
+        direction,
         outcome,
         note: note || null,
         need: need || null,
@@ -189,6 +192,15 @@ export function CallPanel({
       <h3 style={{ margin: 0 }}>{d.outcome}</h3>
       <span className="crm-muted crm-small">{d.outcomeHint}</span>
       {noAnswerStreak > 0 ? <span className="crm-badge t-peach" style={{ marginInlineStart: 0, alignSelf: "flex-start" }}>{fillCrm(d.attempts, { n: noAnswerStreak })}</span> : null}
+      <Chips
+        label={d.callsDirection}
+        items={[
+          { id: "inbound", label: d.dirInboundLong },
+          { id: "outbound", label: d.dirOutboundLong },
+        ]}
+        value={direction}
+        onChange={(v) => setDirection(v as "inbound" | "outbound")}
+      />
       <div className="crm-outcomes" role="group" aria-label={d.outcome}>
         {CALL_OUTCOMES.map((o) => (
           <button key={o} type="button" className="crm-outcome" aria-pressed={outcome === o} onClick={() => pick(o)}>
