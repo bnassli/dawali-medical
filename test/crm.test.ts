@@ -18,6 +18,7 @@ import {
   linkContactPatient,
   listAppointmentsForDay,
   listCrmAgents,
+  listCallLog,
   listCrmOptions,
   listOpenTasks,
   logCall,
@@ -455,6 +456,28 @@ describe("C1 CRM: callers, calls, appointments, follow-ups (ADR-046)", () => {
     expect(added.listCode).toBe("doctor");
     const seen = await listCrmOptions(db, agent);
     expect(seen.some((o) => o.listCode === "doctor" && o.label === label)).toBe(true);
+  });
+
+  it("the call log lists one day's calls with who logged them, filtered by outcome, agent and name", async () => {
+    const day = "2027-03-08";
+    const at = (time: string) => zonedToUtc(day, time, TZ);
+    const s = uniqueSuffix();
+    const a = await newCaller(`Log A ${s}`, randomMobile(), at("12:30"));
+    const b = await newCaller(`Log B ${s}`, randomMobile(), at("12:30"));
+    await call(a.id, { outcome: "no_answer" }, at("13:00"));
+    await call(a.id, { outcome: "interested", need: "consultation" }, at("15:00"));
+    await call(b.id, { outcome: "busy" }, at("14:00"), agent2);
+    await call(b.id, { outcome: "no_answer" }, zonedToUtc("2027-03-09", "13:00", TZ));
+    const mine = (await listCallLog(db, agent, { date: day, q: `Log A ${s}` }, { timeZone: TZ })).rows;
+    expect(mine.map((r) => r.outcome)).toEqual(["interested", "no_answer"]);
+    expect(mine[0]!.agentId).toBe(agent.userId);
+    const all = await listCallLog(db, agent, { date: day, q: s }, { timeZone: TZ });
+    expect(all.rows).toHaveLength(3);
+    expect(all.byOutcome.no_answer).toBe(1);
+    expect((await listCallLog(db, agent, { date: day, q: s, outcome: "busy" }, { timeZone: TZ })).rows.map((r) => r.contactId)).toEqual([b.id]);
+    expect((await listCallLog(db, agent, { date: day, q: s, agentId: agent2.userId }, { timeZone: TZ })).rows).toHaveLength(1);
+    expect((await listCallLog(db, agent, { date: day, q: b.phone }, { timeZone: TZ })).rows).toHaveLength(1);
+    await expect(listCallLog(db, storekeeper, { date: day }, { timeZone: TZ })).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("the card's history shows owner changes and transfers beside the calls", async () => {

@@ -4,6 +4,7 @@ export * from "./constants";
 export * from "./options";
 export * from "./contacts";
 export * from "./calls";
+export * from "./call-log";
 export * from "./appointments";
 export * from "./tasks";
 export * from "./today";

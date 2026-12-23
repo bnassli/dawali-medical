@@ -1033,3 +1033,7 @@ others, empty until the clinic adds its doctors): its names are offered as one-t
 a booking or a reschedule is recorded, before the doctors booked recently. The appointment still
 stores the doctor's name as text, because Clinicy stays the booking system in C1 and a doctor
 not on the list must still be recordable.
+Call log (same step): `/crm/calls` lists every call logged on a day, newest first, with the
+person, direction, outcome, note and who logged it, filtered by outcome, direction, agent and
+name or number, with a count per outcome. It is read-only (calls stay append-only and are
+logged from the card); it is readable with crm.read and shows at most 300 rows a day.

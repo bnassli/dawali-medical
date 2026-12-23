@@ -156,6 +156,8 @@ export const crmCalls = pgTable(
   },
   (t) => [
     index("crm_calls_contact_created_idx").on(t.contactId, t.createdAt),
+    // The call log reads one day of calls.
+    index("crm_calls_created_idx").on(t.createdAt),
     check("crm_calls_direction_check", sql`${t.direction} IN ('inbound', 'outbound')`),
     check(
       "crm_calls_outcome_check",
