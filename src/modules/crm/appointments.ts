@@ -316,3 +316,17 @@ export async function visitsForAppointment(db: Database, actor: ActorContext, ap
     .where(and(eq(visits.patientId, a.patientId), gte(visits.visitDate, from), lt(visits.visitDate, to)))
     .orderBy(desc(visits.visitDate));
 }
+
+/** Doctor names recently used on bookings, most used first, to offer as one-tap choices. */
+export async function listRecentDoctors(db: Database, actor: ActorContext, now = new Date(), limit = 8): Promise<string[]> {
+  await requirePermission(db, actor, PERMISSIONS.CRM_READ, { entityType: "crm_appointment" });
+  const since = new Date(now.getTime() - 90 * 86400000);
+  const rows = await db
+    .select({ name: crmAppointments.doctorName, n: sql<number>`count(*)` })
+    .from(crmAppointments)
+    .where(and(gte(crmAppointments.createdAt, since), sql`${crmAppointments.doctorName} IS NOT NULL AND ${crmAppointments.doctorName} <> ''`))
+    .groupBy(crmAppointments.doctorName)
+    .orderBy(desc(sql`count(*)`), asc(crmAppointments.doctorName))
+    .limit(limit);
+  return rows.map((r) => r.name!).filter(Boolean);
+}

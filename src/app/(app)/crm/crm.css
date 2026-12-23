@@ -163,3 +163,13 @@
 .crm-tabs a { padding: 8px 16px; border-radius: 999px; background: var(--crm-card); text-decoration: none; font-size: 14px; }
 .crm-tabs a.active { background: var(--crm-text); color: var(--crm-card); font-weight: 600; }
 .crm-ltr { direction: ltr; unicode-bidi: isolate; }
+.crm-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--crm-text); color: var(--crm-card); border-radius: 16px; padding: 12px 20px; font-size: 15px; font-weight: 500; z-index: 50; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); }
+.crm-split { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.crm-split > .crm-split-list { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.crm-split > .crm-split-card { flex: 2 1 560px; min-width: 0; }
+.crm-side a svg { width: 22px; height: 22px; }
+.crm-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.crm-steps span { padding: 6px 14px; border-radius: 999px; font-size: 13px; background: var(--crm-lav); color: var(--crm-lav-text); }
+.crm-steps span.now { background: var(--crm-text); color: var(--crm-card); font-weight: 600; }
+.crm-item.selected { outline: 2px solid var(--crm-lav-text); }
+.crm-split-list .crm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }

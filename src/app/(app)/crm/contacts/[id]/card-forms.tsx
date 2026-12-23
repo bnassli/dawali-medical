@@ -15,6 +15,7 @@ import {
   updateContactAction,
 } from "../../actions";
 import type { Opt } from "./call-panel";
+import { showCrmToast } from "../../_ui/toast";
 
 /** Runs a server action; on success refreshes and calls `done`. */
 function useAction() {
@@ -26,6 +27,7 @@ function useAction() {
       const r = await fn();
       setError(r.ok ? null : r.message);
       if (r.ok) {
+        showCrmToast(r.message);
         done?.();
         router.refresh();
       }

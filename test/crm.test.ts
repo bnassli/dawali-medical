@@ -31,11 +31,13 @@ import {
   setContactOwner,
   setNoMarketing,
   setReconciliation,
+  listRecentDoctors,
   todayOverview,
   zonedToUtc,
   type CrmOptionView,
 } from "@/modules/crm/service";
 import { digitsOf, formatPhone, phoneKey } from "@/modules/crm/phone";
+import { CRM_DICTS, fillCrm, WHATSAPP_TEMPLATES } from "@/modules/crm/i18n";
 import { createPatient } from "@/modules/patients/service";
 import { ForbiddenError } from "@/modules/permissions/service";
 import type { ActorContext } from "@/modules/permissions/types";
@@ -413,5 +415,60 @@ describe("C1 CRM: callers, calls, appointments, follow-ups (ADR-046)", () => {
     await expect(completeTask(db, agent, { id: taskId, expectedVersion: 1 })).rejects.toThrow(CrmError);
     const calls = await db.select().from(crmCalls).where(eq(crmCalls.contactId, a.id));
     expect(calls).toHaveLength(1);
+  });
+
+  it("website-form requests come first among new inquiries, marked as such", async () => {
+    expect(opts.find((o) => o.listCode === "channel" && o.label === "نموذج الموقع")!.code).toBe("website_form");
+    const at = zonedToUtc("2027-03-01", "13:00", TZ);
+    const phoneFirst = await newCaller(`Phone ${uniqueSuffix()}`, randomMobile(), zonedToUtc("2027-03-01", "12:05", TZ));
+    const id = randomUUID();
+    await createContact(
+      db,
+      agent,
+      { id, inquiryId: randomUUID(), fullName: `Web ${uniqueSuffix()}`, phone: randomMobile(), interestId: opt("interest", "دوالي الساقين"), sourceId: opt("source", "إعلان جوجل"), channelId: opt("channel", "نموذج الموقع"), branchId: opt("branch", "الرياض") },
+      clock(zonedToUtc("2027-03-01", "12:50", TZ)),
+    );
+    const news = (await todayOverview(db, agent, clock(at))).queue.filter((q) => q.kind === "new");
+    const web = news.findIndex((q) => q.contactId === id);
+    const phone = news.findIndex((q) => q.contactId === phoneFirst.id);
+    expect(news[web]!.website).toBe(true);
+    expect(news[phone]!.website).toBe(false);
+    expect(web).toBeLessThan(phone);
+  });
+
+  it("offers the doctors used on recent bookings, most used first", async () => {
+    const s = uniqueSuffix();
+    for (const doctorName of [`Dr. A ${s}`, `Dr. A ${s}`, `Dr. B ${s}`]) {
+      const a = await newCaller();
+      await call(a.id, { outcome: "booked", booking: { appointmentId: randomUUID(), clinicyRef: `R-${randomUUID().slice(0, 6)}`, date: "2027-03-03", time: "14:00", doctorName, branchId: opt("branch", "الرياض") } });
+    }
+    const doctors = await listRecentDoctors(db, agent, new Date(), 50);
+    expect(doctors.indexOf(`Dr. A ${s}`)).toBeGreaterThanOrEqual(0);
+    expect(doctors.indexOf(`Dr. A ${s}`)).toBeLessThan(doctors.indexOf(`Dr. B ${s}`));
+  });
+
+  it("the card's history shows owner changes and transfers beside the calls", async () => {
+    const a = await newCaller();
+    let card = (await getContactCard(db, agent, a.id))!;
+    await setContactOwner(db, agent, { contactId: a.id, expectedVersion: card.version, ownerUserId: null });
+    card = (await getContactCard(db, agent, a.id))!;
+    await requestBranchTransfer(db, agent, { inquiryId: a.inquiryId, expectedVersion: card.current!.version, toBranchId: opt("branch", "الدمام") });
+    await call(a.id, { outcome: "no_answer" });
+    card = (await getContactCard(db, agent, a.id))!;
+    const actions = card.events.map((e) => e.action);
+    expect(actions).toEqual(expect.arrayContaining(["crm.contact_create", "crm.contact_owner", "crm.inquiry_transfer_request"]));
+    expect(actions).not.toContain("crm.call_log");
+    expect(card.events.find((e) => e.action === "crm.inquiry_transfer_request")!.values.branch).toBe("الدمام");
+    expect(card.calls).toHaveLength(1);
+    expect(card.noAnswerStreak).toBe(1);
+  });
+
+  it("has every screen text in Arabic and English, and a ready WhatsApp message per language", () => {
+    expect(Object.keys(CRM_DICTS.en).sort()).toEqual(Object.keys(CRM_DICTS.ar).sort());
+    for (const k of Object.keys(CRM_DICTS.ar) as (keyof typeof CRM_DICTS.ar)[]) expect(CRM_DICTS.en[k]).toBeTruthy();
+    const ar = fillCrm(WHATSAPP_TEMPLATES.ar, { name: "نورة", agent: "سارة", interest: "دوالي الساقين" });
+    expect(ar).toContain("نورة");
+    expect(ar).not.toMatch(/\{\w+\}/);
+    expect(fillCrm(WHATSAPP_TEMPLATES.en, { name: "Aisha", agent: "Sara", interest: "Leg varicose veins" })).toContain("Aisha");
   });
 });

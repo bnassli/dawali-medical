@@ -285,3 +285,4 @@ Seven additive tables; nothing existing changes.
 - `crm_tasks` — follow-ups by time, for an owner or a team (doctor / supervisor), open/done/cancelled, `version`.
 
 Audit actions: `crm.contact_create`, `crm.contact_update`, `crm.contact_owner`, `crm.contact_marketing`, `crm.contact_link_patient`, `crm.contact_unlink_patient`, `crm.inquiry_open`, `crm.inquiry_transfer_request|accept|cancel`, `crm.call_log`, `crm.missed_call`, `crm.missed_call_dismiss`, `crm.appointment_status`, `crm.appointment_reschedule`, `crm.appointment_reconcile`, `crm.task_create`, `crm.task_done`, `crm.task_cancel`, `crm.option_add`, `crm.option_retire|reactivate`.
+- Migration `0017_crm_option_codes.sql` (ADR-046 follow-up): `crm_options.code` (nullable, unique per list) for the options the workflow recognises; the website-form channel gets `website_form`.

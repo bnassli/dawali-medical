@@ -17,6 +17,8 @@ export interface CrmOptionView {
   label: string;
   labelEn: string | null;
   groupLabel: string | null;
+  /** A stable code for the few options the workflow recognises (CRM_OPTION_CODES). */
+  code: string | null;
   isActive: boolean;
 }
 
@@ -33,6 +35,7 @@ export async function listCrmOptions(db: Database, actor: ActorContext, opts: { 
     label: r.label,
     labelEn: r.labelEn,
     groupLabel: r.groupLabel,
+    code: r.code,
     isActive: r.isActive,
   }));
 }
@@ -42,7 +45,7 @@ export async function requireOption(tx: Tx, id: string, list: CrmOptionList | Cr
   const lists = Array.isArray(list) ? list : [list];
   const [row] = await tx.select().from(crmOptions).where(and(eq(crmOptions.id, id), inArray(crmOptions.listCode, lists))).limit(1);
   if (!row || !row.isActive) throw new CrmError(`Unknown or retired ${lists.join("/")} option.`, "unknownOption");
-  return { id: row.id, listCode: row.listCode as CrmOptionList, label: row.label, labelEn: row.labelEn, groupLabel: row.groupLabel, isActive: row.isActive };
+  return { id: row.id, listCode: row.listCode as CrmOptionList, label: row.label, labelEn: row.labelEn, groupLabel: row.groupLabel, code: row.code, isActive: row.isActive };
 }
 
 export const addCrmOptionSchema = z.object({
@@ -79,7 +82,7 @@ export async function addCrmOption(db: Database, actor: ActorContext, raw: AddCr
       after: input,
       metadata: meta(actor),
     });
-    return { id: row!.id, listCode: input.listCode, label: row!.label, labelEn: row!.labelEn, groupLabel: row!.groupLabel, isActive: true };
+    return { id: row!.id, listCode: input.listCode, label: row!.label, labelEn: row!.labelEn, groupLabel: row!.groupLabel, code: null, isActive: true };
   });
 }
 

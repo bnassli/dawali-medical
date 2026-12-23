@@ -7,7 +7,7 @@ import { requirePermission } from "@/modules/permissions/service";
 import type { ActorContext } from "@/modules/permissions/types";
 import { listAppointmentsForDay, listAwaitingDecision } from "./appointments";
 import { addDays, localParts, minutesWaiting, zonedToUtc } from "./common";
-import { NEW_INQUIRY_ALERT_MINUTES, type ContactLanguage, type TaskTeam } from "./constants";
+import { CRM_OPTION_CODES, NEW_INQUIRY_ALERT_MINUTES, type ContactLanguage, type TaskTeam } from "./constants";
 import { formatPhone } from "./phone";
 import { listOpenTasks } from "./tasks";
 
@@ -34,6 +34,8 @@ export interface QueueItem {
   minutesWaiting?: number;
   late?: boolean;
   afterHours?: boolean;
+  /** Sent from the clinic website's form. */
+  website?: boolean;
   language?: ContactLanguage;
   unowned?: boolean;
   contactVersion?: number;
@@ -88,6 +90,7 @@ export async function todayOverview(db: Database, actor: ActorContext, clock: { 
         interest: interest.label,
         branch: branch.label,
         channel: channel.label,
+        channelCode: channel.code,
         source: source.label,
       })
       .from(crmInquiries)
@@ -123,7 +126,8 @@ export async function todayOverview(db: Database, actor: ActorContext, clock: { 
       time: localParts(m.occurredAt, tz).time,
       missedId: m.id,
     })),
-    ...fresh.map((f) => {
+    // Website-form requests first, then the rest; each group oldest first.
+    ...[...fresh.filter((f) => f.channelCode === CRM_OPTION_CODES.WEBSITE_FORM), ...fresh.filter((f) => f.channelCode !== CRM_OPTION_CODES.WEBSITE_FORM)].map((f) => {
       const waited = minutesWaiting(f.q.createdAt, now, tz);
       return {
         kind: "new" as const,
@@ -138,6 +142,7 @@ export async function todayOverview(db: Database, actor: ActorContext, clock: { 
         minutesWaiting: waited,
         late: waited > NEW_INQUIRY_ALERT_MINUTES,
         afterHours: f.q.afterHours,
+        website: f.channelCode === CRM_OPTION_CODES.WEBSITE_FORM,
         language: f.language as ContactLanguage,
         unowned: !f.ownerUserId,
         owner: f.owner,

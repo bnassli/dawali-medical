@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { CrmActionResult } from "../actions";
+import { showCrmToast } from "./toast";
 import {
   appointmentStatusAction,
   completeTaskAction,
@@ -40,7 +41,10 @@ function ActionButton({
             if (confirmText && !window.confirm(confirmText)) return;
             const r = await run();
             setError(r.ok ? null : r.message);
-            if (r.ok) router.refresh();
+            if (r.ok) {
+              showCrmToast(r.message);
+              router.refresh();
+            }
           })
         }
       >

@@ -7,9 +7,10 @@ import { listOpenTasks, TASK_FILTERS, type TaskFilter } from "@/modules/crm/serv
 import { PERMISSIONS } from "@/modules/permissions/constants";
 import { crmLang, dateTimeOf } from "../_ui/lang";
 import { TaskDoneButton } from "../_ui/quick-actions";
+import { WithCard, withOpen } from "../_ui/with-card";
 
 /** C1 (ADR-046): open follow-ups — mine, without an owner, referred to a team, or all. */
-export default async function CrmTasksPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
+export default async function CrmTasksPage({ searchParams }: { searchParams: Promise<{ filter?: string; open?: string }> }) {
   const actor = await requireActor();
   const { lang, d } = await crmLang();
   const sp = await searchParams;
@@ -17,7 +18,7 @@ export default async function CrmTasksPage({ searchParams }: { searchParams: Pro
   const timeZone = getEnv().APP_TIME_ZONE;
   const tasks = await listOpenTasks(getDb(), actor, filter);
   const canWrite = actor.permissions.has(PERMISSIONS.CRM_WRITE);
-  return (
+  const body = (
     <section className="crm-card">
       <h2>{d.tasksTitle}</h2>
       <nav className="crm-tabs" aria-label={d.tasksTitle} style={{ margin: "8px 0 14px" }}>
@@ -33,7 +34,7 @@ export default async function CrmTasksPage({ searchParams }: { searchParams: Pro
           <div key={t.id} className="crm-item">
             <div className="crm-grow">
               <div style={{ fontWeight: 600 }}>
-                <Link href={`/crm/contacts/${t.contactId}`}>
+                <Link href={withOpen("/crm/tasks", { filter }, t.contactId)}>
                   <bdi>{t.fullName}</bdi>
                 </Link>
                 {t.overdue ? <span className="crm-badge t-pink">{d.overdue}</span> : null}
@@ -43,7 +44,7 @@ export default async function CrmTasksPage({ searchParams }: { searchParams: Pro
                 {t.reason} · {dateTimeOf(t.dueAt, timeZone, lang)} · {t.team ? "" : t.owner ?? d.noOwner}
               </div>
             </div>
-            <Link className="crm-btn small" href={`/crm/contacts/${t.contactId}`}>
+            <Link className="crm-btn small" href={withOpen("/crm/tasks", { filter }, t.contactId)}>
               {d.open}
             </Link>
             {canWrite ? <TaskDoneButton id={t.id} version={t.version} label={d.markDone} /> : null}
@@ -51,5 +52,10 @@ export default async function CrmTasksPage({ searchParams }: { searchParams: Pro
         ))}
       </div>
     </section>
+  );
+  return (
+    <WithCard actor={actor} openId={sp.open} closeHref={withOpen("/crm/tasks", { filter }, null)} lang={lang} d={d}>
+      {body}
+    </WithCard>
   );
 }

@@ -6,6 +6,7 @@ import { todayOverview } from "@/modules/crm/service";
 import { PERMISSIONS } from "@/modules/permissions/constants";
 import { avatar, crmLang } from "./_ui/lang";
 import { CrmLanguageSwitch, CrmSideNav } from "./_ui/nav";
+import { CrmToast } from "./_ui/toast";
 import "./crm.css";
 
 /** C1 (ADR-046): the CRM section — its own side menu, Arabic (RTL) or English. */
@@ -16,11 +17,11 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
   const today = await todayOverview(getDb(), actor, { timeZone: getEnv().APP_TIME_ZONE });
   const k = today.kpis;
   const items = [
-    { href: "/crm", label: d.navToday, exact: true, count: today.queue.length },
-    { href: "/crm/contacts", label: d.navContacts },
-    { href: "/crm/appointments", label: d.navAppointments, count: k.toConfirm },
-    { href: "/crm/tasks", label: d.navTasks, count: k.followUps },
-    ...(actor.permissions.has(PERMISSIONS.CRM_MANAGE) ? [{ href: "/crm/options", label: d.navOptions }] : []),
+    { href: "/crm", label: d.navToday, icon: "today" as const, exact: true, count: today.queue.length },
+    { href: "/crm/contacts", label: d.navContacts, icon: "contacts" as const },
+    { href: "/crm/appointments", label: d.navAppointments, icon: "appointments" as const, count: k.toConfirm },
+    { href: "/crm/tasks", label: d.navTasks, icon: "tasks" as const, count: k.followUps },
+    ...(actor.permissions.has(PERMISSIONS.CRM_MANAGE) ? [{ href: "/crm/options", label: d.navOptions, icon: "options" as const }] : []),
   ];
   const me = avatar(actor.displayName);
   return (
@@ -41,6 +42,7 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
         </div>
         {children}
       </div>
+      <CrmToast />
     </div>
   );
 }

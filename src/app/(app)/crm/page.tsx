@@ -3,10 +3,11 @@ import { getDb } from "@/db/client";
 import { getEnv } from "@/lib/env";
 import { requireActor } from "@/modules/auth/current-actor";
 import { fillCrm, type CrmDict, type CrmDictKey } from "@/modules/crm/i18n";
-import { todayOverview, type QueueItem } from "@/modules/crm/service";
+import { localParts, todayOverview, type QueueItem } from "@/modules/crm/service";
 import { PERMISSIONS } from "@/modules/permissions/constants";
 import { avatar, crmLang } from "./_ui/lang";
 import { ClaimButton, DismissMissedButton, TransferButton } from "./_ui/quick-actions";
+import { WithCard, withOpen } from "./_ui/with-card";
 
 const KIND_TONE: Record<QueueItem["kind"], string> = {
   team: "t-pink",
@@ -52,10 +53,13 @@ function why(q: QueueItem, d: CrmDict): string {
 }
 
 /** C1 (ADR-046): Today — one ordered list of what to do now. */
-export default async function CrmTodayPage() {
+export default async function CrmTodayPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
   const actor = await requireActor();
-  const { d } = await crmLang();
-  const today = await todayOverview(getDb(), actor, { timeZone: getEnv().APP_TIME_ZONE });
+  const { lang, d } = await crmLang();
+  const { open } = await searchParams;
+  const timeZone = getEnv().APP_TIME_ZONE;
+  const today = await todayOverview(getDb(), actor, { timeZone });
+  const morning = localParts(new Date(), timeZone).time < "12:00";
   const canWrite = actor.permissions.has(PERMISSIONS.CRM_WRITE);
   const k = today.kpis;
   const kpis = [
@@ -64,10 +68,10 @@ export default async function CrmTodayPage() {
     { n: k.toConfirm, label: d.kpiConfirm, href: "/crm/appointments?day=tomorrow", tone: "t-lav" },
     { n: k.noShowsOrAwaiting, label: d.kpiNoShow, href: "/crm/appointments", tone: "t-pink" },
   ];
-  return (
+  const list = (
     <>
       <section className="crm-hero">
-        <h2>{fillCrm(d.greeting, { name: actor.displayName })}</h2>
+        <h2>{fillCrm(morning ? d.greetingMorning : d.greetingEvening, { name: actor.displayName })}</h2>
         <p>{fillCrm(d.greetingCount, { n: today.queue.length })}</p>
         {canWrite ? (
           <div>
@@ -95,7 +99,7 @@ export default async function CrmTodayPage() {
             const av = avatar(q.name);
             const late = q.kind === "new" && q.late;
             return (
-              <div key={q.key} className="crm-item">
+              <div key={q.key} className={`crm-item${open && q.contactId === open ? " selected" : ""}`}>
                 <span className={`crm-av ${av.cls}`} aria-hidden="true">
                   {av.initial}
                 </span>
@@ -103,6 +107,7 @@ export default async function CrmTodayPage() {
                   <div style={{ fontWeight: 600 }}>
                     <bdi>{q.name}</bdi>
                     <span className={`crm-badge ${late ? "t-pink" : KIND_TONE[q.kind]}`}>{d[`kind_${q.kind}` as CrmDictKey]}</span>
+                    {q.kind === "new" && q.website ? <span className="crm-badge t-blue">{d.kind_website}</span> : null}
                     {q.kind === "new" && q.unowned ? <span className="crm-badge t-peach">{d.unowned}</span> : null}
                   </div>
                   <div className="crm-muted">{why(q, d)}</div>
@@ -121,7 +126,7 @@ export default async function CrmTodayPage() {
                     {canWrite && q.missedId ? <DismissMissedButton id={q.missedId} label={d.dismiss} /> : null}
                   </>
                 ) : q.contactId ? (
-                  <Link className="crm-btn small" href={`/crm/contacts/${q.contactId}`}>
+                  <Link className="crm-btn small" href={withOpen("/crm", {}, q.contactId)}>
                     {d.open}
                   </Link>
                 ) : null}
@@ -131,5 +136,10 @@ export default async function CrmTodayPage() {
         </div>
       </section>
     </>
+  );
+  return (
+    <WithCard actor={actor} openId={open} closeHref="/crm" lang={lang} d={d}>
+      {list}
+    </WithCard>
   );
 }

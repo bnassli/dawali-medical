@@ -95,3 +95,12 @@ export const CLINIC_HOURS: Record<number, { open: string; close: string } | null
   5: null,
   6: { open: "12:00", close: "20:00" },
 };
+
+/** Option codes the workflow recognises (crm_options.code). */
+export const CRM_OPTION_CODES = {
+  /** The channel of requests sent from the clinic website's form: they come first among new inquiries. */
+  WEBSITE_FORM: "website_form",
+} as const;
+
+/** Usual appointment times offered as one-tap choices when recording a Clinicy booking. */
+export const QUICK_BOOKING_TIMES = ["12:30", "14:00", "16:00", "18:00"] as const;

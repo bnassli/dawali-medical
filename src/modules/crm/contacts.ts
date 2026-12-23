@@ -2,6 +2,7 @@ import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle
 import { z } from "zod";
 import type { Database } from "@/db/client";
 import {
+  auditLogs,
   crmAppointments,
   crmCalls,
   crmContacts,
@@ -647,6 +648,8 @@ export interface InquiryView {
   id: string;
   version: number;
   interest: string;
+  /** The interest's English label, when it has one. */
+  interestEn: string | null;
   clinic: string | null;
   source: string;
   channel: string;
@@ -699,6 +702,16 @@ export interface CardTaskView {
   team: TaskTeam | null;
 }
 
+/** Something that happened on the card besides a call (from the audit trail of the CRM records). */
+export interface CardEventView {
+  id: string;
+  action: string;
+  at: Date;
+  by: string | null;
+  /** Values for the event's sentence: branch, owner, status, date... */
+  values: Record<string, string>;
+}
+
 export interface ContactCard {
   id: string;
   version: number;
@@ -715,6 +728,8 @@ export interface ContactCard {
   /** The open inquiry the card works on (the newest open one), else the newest. */
   current: InquiryView | null;
   calls: CallView[];
+  /** Owner changes, transfers, marketing, appointments, follow-ups... newest first. */
+  events: CardEventView[];
   appointments: CardAppointmentView[];
   tasks: CardTaskView[];
   /** No-answer calls in a row on the current inquiry. */
@@ -771,6 +786,7 @@ export async function getContactCard(db: Database, actor: ActorContext, id: stri
     id: q.id,
     version: q.version,
     interest: label(q.interestOptionId) ?? "",
+    interestEn: q.interestOptionId ? options.find((o) => o.id === q.interestOptionId)?.labelEn ?? null : null,
     clinic: group(q.interestOptionId),
     source: label(q.sourceOptionId) ?? "",
     channel: label(q.channelOptionId) ?? "",
@@ -803,6 +819,76 @@ export async function getContactCard(db: Database, actor: ActorContext, id: stri
     noAnswerStreak++;
   }
 
+  // The card's history beyond calls: the audit entries of this person's CRM records.
+  const taskIdRows = await db.select({ id: crmTasks.id }).from(crmTasks).where(eq(crmTasks.contactId, id));
+  const entityIds = [
+    ...inqRows.map((q) => q.id),
+    ...apptRows.map((a) => a.id),
+    ...taskIdRows.map((t) => t.id),
+  ];
+  const auditRows = await db
+    .select({ a: auditLogs, by: users.displayName })
+    .from(auditLogs)
+    .leftJoin(users, eq(users.id, auditLogs.actorUserId))
+    .where(
+      and(
+        sql`${auditLogs.action} LIKE 'crm.%'`,
+        ne(auditLogs.action, "crm.call_log"),
+        or(
+          and(eq(auditLogs.entityType, "crm_contact"), eq(auditLogs.entityId, id)),
+          entityIds.length ? inArray(auditLogs.entityId, entityIds) : sql`false`,
+        ),
+      ),
+    )
+    .orderBy(desc(auditLogs.occurredAt))
+    .limit(100);
+  const ownerIds = [
+    ...new Set(
+      auditRows
+        .map((r) => (r.a.after as Record<string, unknown> | null)?.ownerUserId)
+        .filter((x): x is string => typeof x === "string"),
+    ),
+  ];
+  const ownerNames = ownerIds.length ? await db.select({ id: users.id, name: users.displayName }).from(users).where(inArray(users.id, ownerIds)) : [];
+  const events: CardEventView[] = auditRows.map(({ a, by }) => {
+    const after = (a.after ?? {}) as Record<string, unknown>;
+    const before = (a.before ?? {}) as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === "string" ? v : "");
+    const values: Record<string, string> = {};
+    switch (a.action) {
+      case "crm.contact_owner":
+        values.owner = ownerNames.find((u) => u.id === after.ownerUserId)?.name ?? "";
+        break;
+      case "crm.inquiry_open":
+        values.interest = label(str(after.interestId)) ?? "";
+        break;
+      case "crm.inquiry_transfer_request":
+        values.branch = label(str(after.transferToBranchOptionId)) ?? "";
+        break;
+      case "crm.inquiry_transfer_accept":
+      case "crm.inquiry_transfer_cancel":
+        values.branch = label(str(before.transferToBranchOptionId)) ?? "";
+        break;
+      case "crm.appointment_status":
+        values.status = str(after.status);
+        break;
+      case "crm.appointment_reconcile":
+        values.status = str(after.reconciliation);
+        break;
+      case "crm.appointment_reschedule":
+        values.date = str(after.date);
+        values.time = str(after.time);
+        break;
+      case "crm.task_create":
+        values.reason = str(after.reason);
+        break;
+      case "crm.contact_update":
+        values.name = str(after.fullName);
+        break;
+    }
+    return { id: String(a.id), action: a.action, at: a.occurredAt, by, values };
+  });
+
   return {
     id: c.id,
     version: c.version,
@@ -818,6 +904,7 @@ export async function getContactCard(db: Database, actor: ActorContext, id: stri
     inquiries,
     current,
     calls,
+    events,
     appointments: apptRows.map((a) => ({
       id: a.id,
       version: a.version,

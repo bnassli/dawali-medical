@@ -1012,3 +1012,17 @@ default with an English switch, a calm pastel look; the call center lands on /cr
 login. Not in C1: website-form / ad / WhatsApp integrations, the branch directory (prices,
 doctors, approved answers — data the clinic must supply), reports and campaign ROI, booking
 inside Dawali (C2). Migration 0016 is additive (rollback in its header).
+C1 follow-up (2026-12-23), after comparing the build with the prototype item by item: the
+card opens beside the list it was opened from (Today, search, follow-ups, appointments;
+`?open=<id>`, stacking on narrow screens) and still has its own page; the search screen shows
+the four steps with the current one marked; website-form requests come first among new
+inquiries with a "website request" mark (crm_options gains a stable `code`, migration 0017,
+the website-form channel = `website_form`); WhatsApp opens with a ready, service-only
+message in the person's language; each outcome offers its own call-again choices ("busy":
+in 1 hour, in 2 hours, this evening) and "no answer" shows the attempt number; a booking
+offers today / tomorrow / the day after, the usual times and the doctors booked recently;
+a transfer is accepted or cancelled from the card too; the card's history merges calls with
+the other changes to that person's CRM records (owner, marketing, transfers, appointments,
+follow-ups — read from their audit entries, calls excluded); every saved click confirms with
+a short message; the greeting follows the time of day and the side menu has icons. The
+branch directory stays out until the clinic supplies its data.

@@ -38,6 +38,8 @@ export const crmOptions = pgTable(
     label: text("label").notNull(),
     labelEn: text("label_en"),
     groupLabel: text("group_label"),
+    // A stable code for the few options the workflow recognises (e.g. the website form channel).
+    code: text("code"),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: boolean("is_active").notNull().default(true),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
@@ -45,6 +47,7 @@ export const crmOptions = pgTable(
   },
   (t) => [
     uniqueIndex("crm_options_list_lower_label_idx").on(t.listCode, sql`lower(${t.label})`),
+    uniqueIndex("crm_options_list_code_idx").on(t.listCode, t.code).where(sql`${t.code} IS NOT NULL`),
     check(
       "crm_options_list_code_check",
       sql`${t.listCode} IN ('branch', 'interest', 'source', 'channel', 'lost_reason', 'wrong_number_reason', 'answered_topic', 'referral_kind')`,

@@ -7,11 +7,12 @@ import { addDays, listAppointmentsForDay, listAwaitingDecision, localParts, type
 import { PERMISSIONS } from "@/modules/permissions/constants";
 import { crmLang } from "../_ui/lang";
 import { AppointmentButton, ReconcileButton } from "../_ui/quick-actions";
+import { WithCard, withOpen } from "../_ui/with-card";
 
 const STATUS_TONE: Record<string, string> = { booked: "t-lav", confirmed: "t-blue", attended: "t-green", no_show: "t-pink", cancelled: "t-peach", rescheduled: "t-peach" };
 
 /** C1 (ADR-046): one day of Clinicy appointments to follow — confirm, attendance, match with Clinicy. */
-export default async function CrmAppointmentsPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
+export default async function CrmAppointmentsPage({ searchParams }: { searchParams: Promise<{ day?: string; open?: string }> }) {
   const actor = await requireActor();
   const { lang, d } = await crmLang();
   const timeZone = getEnv().APP_TIME_ZONE;
@@ -44,7 +45,7 @@ export default async function CrmAppointmentsPage({ searchParams }: { searchPara
               {a.date !== day ? <div className="crm-muted crm-small">{a.date}</div> : null}
             </td>
             <td>
-              <Link href={`/crm/contacts/${a.contactId}`}>
+              <Link href={withOpen("/crm/appointments", { day }, a.contactId)}>
                 <bdi>{a.fullName}</bdi>
               </Link>
               <div className="crm-muted crm-small crm-ltr">{a.phone}</div>
@@ -87,7 +88,7 @@ export default async function CrmAppointmentsPage({ searchParams }: { searchPara
     </table>
   );
 
-  return (
+  const body = (
     <>
       <section className="crm-card">
         <div className="crm-row" style={{ justifyContent: "space-between", alignItems: "center" }}>
@@ -122,5 +123,10 @@ export default async function CrmAppointmentsPage({ searchParams }: { searchPara
         </section>
       ) : null}
     </>
+  );
+  return (
+    <WithCard actor={actor} openId={sp.open} closeHref={withOpen("/crm/appointments", { day }, null)} lang={lang} d={d}>
+      {body}
+    </WithCard>
   );
 }

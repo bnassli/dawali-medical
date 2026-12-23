@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { newMutationId } from "@/modules/clinical/autosave-client";
-import { CALL_OUTCOMES, type CallOutcome } from "@/modules/crm/constants";
-import type { CrmDict, CrmDictKey } from "@/modules/crm/i18n";
+import { CALL_OUTCOMES, QUICK_BOOKING_TIMES, type CallOutcome } from "@/modules/crm/constants";
+import { fillCrm, type CrmDict, type CrmDictKey } from "@/modules/crm/i18n";
 import { logCallAction } from "../../actions";
+import { showCrmToast } from "../../_ui/toast";
 
 export interface Opt {
   id: string;
@@ -18,7 +19,15 @@ export interface Preset {
   time: string;
 }
 
-const DEFAULT_FOLLOW_UP: Partial<Record<CallOutcome, string>> = { no_answer: "in2h", busy: "in2h", interested: "tomorrowNoon" };
+const DEFAULT_FOLLOW_UP: Partial<Record<CallOutcome, string>> = { no_answer: "in2h", busy: "in1h", interested: "tomorrowNoon" };
+
+/** The call-again choices each outcome offers (plus "exact time"), as in the prototype. */
+const FOLLOW_UP_KEYS: Partial<Record<CallOutcome, string[]>> = {
+  no_answer: ["in2h", "tomorrowNoon", "tomorrowEve"],
+  busy: ["in1h", "in2h", "tonight"],
+  interested: ["tomorrowNoon", "in3days", "inWeek"],
+  booked: ["tomorrowNoon", "in3days"],
+};
 
 function Chips({ items, value, onChange, label }: { items: Opt[]; value: string | null; onChange: (id: string) => void; label: string }) {
   return (
@@ -52,7 +61,11 @@ export function CallPanel({
   wrongReasons,
   referralKinds,
   presets,
+  today,
   tomorrow,
+  dayAfter,
+  doctors,
+  noAnswerStreak,
   retryDate,
 }: {
   d: CrmDict;
@@ -66,7 +79,13 @@ export function CallPanel({
   wrongReasons: Opt[];
   referralKinds: Opt[];
   presets: Preset[];
+  today: string;
   tomorrow: string;
+  dayAfter: string;
+  /** Doctor names used on recent bookings, offered as one-tap choices. */
+  doctors: string[];
+  /** Unanswered calls in a row on this inquiry so far. */
+  noAnswerStreak: number;
   retryDate: string;
 }) {
   const router = useRouter();
@@ -140,21 +159,33 @@ export function CallPanel({
         booking: outcome === "booked" ? { appointmentId: apptId, clinicyRef: ref, date, time, doctorName: doctor || null, branchId: bookBranch } : null,
         followUp,
       });
-      setResult({ ok: r.ok, text: r.message });
+      setResult({ ok: r.ok, text: r.ok && outcome === "no_answer" ? fillCrm(d.noAnswerSaved, { n: noAnswerStreak + 1 }) : r.message });
       if (r.ok) {
+        showCrmToast(outcome === "no_answer" ? fillCrm(d.noAnswerSaved, { n: noAnswerStreak + 1 }) : r.message);
         reset();
         router.refresh();
       }
     });
   }
 
-  const followChips: Opt[] = [{ id: "none", label: d.noFollowUp }, ...presets.map((p) => ({ id: p.key, label: p.label })), { id: "custom", label: d.exactTime }];
+  const keys = (outcome && FOLLOW_UP_KEYS[outcome]) || presets.map((p) => p.key);
+  const followChips: Opt[] = [
+    { id: "none", label: d.noFollowUp },
+    ...presets.filter((p) => keys.includes(p.key)).map((p) => ({ id: p.key, label: p.label })),
+    { id: "custom", label: d.exactTime },
+  ];
+  const dayChips: Opt[] = [
+    { id: today, label: d.dayToday },
+    { id: tomorrow, label: d.dayTomorrow },
+    { id: dayAfter, label: d.dayAfter },
+  ];
   const lost = outcome === "not_interested" || outcome === "wrong_number";
 
   return (
     <div className="crm-field">
       <h3 style={{ margin: 0 }}>{d.outcome}</h3>
       <span className="crm-muted crm-small">{d.outcomeHint}</span>
+      {noAnswerStreak > 0 ? <span className="crm-badge t-peach" style={{ marginInlineStart: 0, alignSelf: "flex-start" }}>{fillCrm(d.attempts, { n: noAnswerStreak })}</span> : null}
       <div className="crm-outcomes" role="group" aria-label={d.outcome}>
         {CALL_OUTCOMES.map((o) => (
           <button key={o} type="button" className="crm-outcome" aria-pressed={outcome === o} onClick={() => pick(o)}>
@@ -206,29 +237,30 @@ export function CallPanel({
           {outcome === "booked" ? (
             <>
               <strong>{d.bookingTitle}</strong>
-              <div className="crm-row">
-                <label className="crm-field" style={{ flex: "1 1 160px" }}>
-                  <span>{d.clinicyRef}</span>
-                  <input dir="ltr" required value={ref} maxLength={60} onChange={(e) => setRef(e.target.value)} />
-                </label>
-                <label className="crm-field">
-                  <span>{d.date}</span>
-                  <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
-                </label>
-                <label className="crm-field">
-                  <span>{d.time}</span>
-                  <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
-                </label>
-                <label className="crm-field" style={{ flex: "1 1 160px" }}>
-                  <span>{d.doctor}</span>
-                  <input value={doctor} maxLength={120} onChange={(e) => setDoctor(e.target.value)} />
-                </label>
-              </div>
+              <label className="crm-field" style={{ maxWidth: 280 }}>
+                <span>{d.clinicyRef}</span>
+                <input dir="ltr" required value={ref} maxLength={60} onChange={(e) => setRef(e.target.value)} />
+              </label>
+              <Chips label={d.date} items={dayChips} value={date} onChange={setDate} />
+              <label className="crm-field" style={{ maxWidth: 220 }}>
+                <span>{d.otherDay}</span>
+                <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+              </label>
+              <Chips label={d.time} items={QUICK_BOOKING_TIMES.map((t) => ({ id: t, label: t }))} value={time} onChange={setTime} />
+              <label className="crm-field" style={{ maxWidth: 220 }}>
+                <span>{d.otherTime}</span>
+                <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
+              </label>
+              {doctors.length > 0 ? <Chips label={d.recentDoctors} items={doctors.map((n) => ({ id: n, label: n }))} value={doctor} onChange={setDoctor} /> : null}
+              <label className="crm-field" style={{ maxWidth: 320 }}>
+                <span>{d.doctor}</span>
+                <input value={doctor} maxLength={120} onChange={(e) => setDoctor(e.target.value)} />
+              </label>
               <Chips label={d.branch} items={branches} value={bookBranch} onChange={setBookBranch} />
             </>
           ) : null}
           <label className="crm-field">
-            <span>{d.note}</span>
+            <span>{outcome === "referred" ? d.referralNote : d.note}</span>
             <textarea value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
           </label>
           {outcome !== "answered" && !lost && outcome !== "referred" ? (

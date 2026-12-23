@@ -5,10 +5,11 @@ import { fillCrm, type CrmDictKey } from "@/modules/crm/i18n";
 import { listCrmOptions, searchCrm, type CrmOptionView } from "@/modules/crm/service";
 import { PERMISSIONS } from "@/modules/permissions/constants";
 import { avatar, crmLang, optLabel } from "../_ui/lang";
+import { WithCard, withOpen } from "../_ui/with-card";
 import { CardFromFileButton, MissedCallButton, NewContactForm, type Pick } from "./new-contact-form";
 
 /** C1 (ADR-046): find the person on the line, or register them. */
-export default async function CrmContactsPage({ searchParams }: { searchParams: Promise<{ q?: string; new?: string }> }) {
+export default async function CrmContactsPage({ searchParams }: { searchParams: Promise<{ q?: string; new?: string; open?: string }> }) {
   const actor = await requireActor();
   const { lang, d } = await crmLang();
   const sp = await searchParams;
@@ -21,13 +22,21 @@ export default async function CrmContactsPage({ searchParams }: { searchParams: 
   const notFound = q.length > 0 && result.contacts.length === 0 && result.patients.length === 0;
   const showForm = canWrite && (sp.new === "1" || (notFound && result.phoneKey !== null));
   const def = (code: CrmOptionView["listCode"]) => list(code)[0]?.id ?? "";
+  // Which of the four steps the agent is on: search, pick or register, then the card's outcome.
+  const step = sp.open ? 3 : q || sp.new === "1" ? 2 : 1;
+  const steps = [d.step1, d.step2, d.step3, d.step4];
+  const openHref = (id: string) => withOpen("/crm/contacts", { q: q || undefined }, id);
 
-  return (
+  const body = (
     <>
       <section className="crm-card">
-        <p className="crm-muted" style={{ marginTop: 0 }}>
-          {d.steps}
-        </p>
+        <div className="crm-steps" aria-label={d.steps}>
+          {steps.map((label, i) => (
+            <span key={label} className={i + 1 === step ? "now" : undefined} aria-current={i + 1 === step ? "step" : undefined}>
+              {label}
+            </span>
+          ))}
+        </div>
         <form className="crm-row" action="/crm/contacts" method="get">
           <label className="crm-field" style={{ flex: "1 1 320px" }}>
             <span>{d.searchLabel}</span>
@@ -51,7 +60,7 @@ export default async function CrmContactsPage({ searchParams }: { searchParams: 
             {result.contacts.map((c) => {
               const av = avatar(c.fullName);
               return (
-                <div key={c.id} className="crm-item">
+                <div key={c.id} className={`crm-item${sp.open === c.id ? " selected" : ""}`}>
                   <span className={`crm-av ${av.cls}`} aria-hidden="true">
                     {av.initial}
                   </span>
@@ -65,8 +74,8 @@ export default async function CrmContactsPage({ searchParams }: { searchParams: 
                       {c.interest ? ` · ${c.interest}` : ""} · {c.fileNo ? fillCrm(d.file, { n: c.fileNo }) : d.noFile}
                     </div>
                   </div>
-                  <Link className="crm-btn small" href={`/crm/contacts/${c.id}`}>
-                    {d.open}
+                  <Link className={`crm-btn small${result.sharedNumber ? " soft" : ""}`} href={openHref(c.id)}>
+                    {result.sharedNumber ? d.thisIsThePerson : d.open}
                   </Link>
                 </div>
               );
@@ -96,7 +105,7 @@ export default async function CrmContactsPage({ searchParams }: { searchParams: 
                     </div>
                   </div>
                   {p.contactId ? (
-                    <Link className="crm-btn small" href={`/crm/contacts/${p.contactId}`}>
+                    <Link className="crm-btn small" href={openHref(p.contactId)}>
                       {d.hasCard}
                     </Link>
                   ) : canWrite ? (
@@ -131,5 +140,10 @@ export default async function CrmContactsPage({ searchParams }: { searchParams: 
         <NewContactForm d={d} phone={result.phoneKey ? q : ""} interests={list("interest")} branches={list("branch")} channels={list("channel")} sources={list("source")} />
       ) : null}
     </>
+  );
+  return (
+    <WithCard actor={actor} openId={sp.open} closeHref={withOpen("/crm/contacts", { q: q || undefined }, null)} lang={lang} d={d}>
+      {body}
+    </WithCard>
   );
 }
