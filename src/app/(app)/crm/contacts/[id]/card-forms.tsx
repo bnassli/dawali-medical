@@ -284,7 +284,7 @@ export function TaskForm({ d, contactId, inquiryId, tomorrow }: { d: CrmDict; co
   );
 }
 
-export function RescheduleForm({ d, appointmentId, version, branches, branchId, tomorrow }: { d: CrmDict; appointmentId: string; version: number; branches: Opt[]; branchId: string; tomorrow: string }) {
+export function RescheduleForm({ d, appointmentId, version, branches, branchId, tomorrow, doctors }: { d: CrmDict; appointmentId: string; version: number; branches: Opt[]; branchId: string; tomorrow: string; doctors: string[] }) {
   const [open, setOpen] = useState(false);
   const [newId] = useState(newMutationId);
   const [ref, setRef] = useState("");
@@ -315,7 +315,12 @@ export function RescheduleForm({ d, appointmentId, version, branches, branchId, 
             </label>
             <label className="crm-field">
               <span>{d.doctor}</span>
-              <input value={doctor} onChange={(e) => setDoctor(e.target.value)} />
+              <input value={doctor} maxLength={120} list={`crm-doctors-${appointmentId}`} onChange={(e) => setDoctor(e.target.value)} />
+              <datalist id={`crm-doctors-${appointmentId}`}>
+                {doctors.map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
             </label>
             <Select label={d.branch} value={branch} onChange={setBranch} items={branches} />
           </span>

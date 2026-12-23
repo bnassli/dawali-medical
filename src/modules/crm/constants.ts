@@ -17,6 +17,7 @@ export const CRM_OPTION_LISTS = [
   "wrong_number_reason",
   "answered_topic",
   "referral_kind",
+  "doctor",
 ] as const;
 export type CrmOptionList = (typeof CRM_OPTION_LISTS)[number];
 

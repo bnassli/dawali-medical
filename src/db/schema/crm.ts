@@ -50,7 +50,7 @@ export const crmOptions = pgTable(
     uniqueIndex("crm_options_list_code_idx").on(t.listCode, t.code).where(sql`${t.code} IS NOT NULL`),
     check(
       "crm_options_list_code_check",
-      sql`${t.listCode} IN ('branch', 'interest', 'source', 'channel', 'lost_reason', 'wrong_number_reason', 'answered_topic', 'referral_kind')`,
+      sql`${t.listCode} IN ('branch', 'interest', 'source', 'channel', 'lost_reason', 'wrong_number_reason', 'answered_topic', 'referral_kind', 'doctor')`,
     ),
   ],
 );

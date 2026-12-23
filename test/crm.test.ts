@@ -4,6 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { auditLogs, crmAppointments, crmCalls, crmInquiries, crmTasks } from "@/db/schema";
 import {
+  addCrmOption,
   answerableFrom,
   completeTask,
   createContact,
@@ -445,6 +446,15 @@ describe("C1 CRM: callers, calls, appointments, follow-ups (ADR-046)", () => {
     const doctors = await listRecentDoctors(db, agent, new Date(), 50);
     expect(doctors.indexOf(`Dr. A ${s}`)).toBeGreaterThanOrEqual(0);
     expect(doctors.indexOf(`Dr. A ${s}`)).toBeLessThan(doctors.indexOf(`Dr. B ${s}`));
+  });
+
+  it("the clinic's doctors are a managed list: a manager adds one, staff see it, staff cannot add", async () => {
+    const label = `د. ${uniqueSuffix()}`;
+    await expect(addCrmOption(db, agent, { listCode: "doctor", label })).rejects.toBeInstanceOf(ForbiddenError);
+    const added = await addCrmOption(db, admin, { listCode: "doctor", label, labelEn: "Dr. Test" });
+    expect(added.listCode).toBe("doctor");
+    const seen = await listCrmOptions(db, agent);
+    expect(seen.some((o) => o.listCode === "doctor" && o.label === label)).toBe(true);
   });
 
   it("the card's history shows owner changes and transfers beside the calls", async () => {

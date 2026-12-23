@@ -127,6 +127,13 @@
       "when": 1798047522857,
       "tag": "0017_crm_option_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798054774691,
+      "tag": "0018_crm_doctor_list",
+      "breakpoints": true
     }
   ]
 }

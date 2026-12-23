@@ -65,6 +65,7 @@ export function CallPanel({
   tomorrow,
   dayAfter,
   doctors,
+  doctorList,
   noAnswerStreak,
   retryDate,
 }: {
@@ -84,6 +85,8 @@ export function CallPanel({
   dayAfter: string;
   /** Doctor names used on recent bookings, offered as one-tap choices. */
   doctors: string[];
+  /** The clinic's doctors (crm_options list "doctor"): id is the name stored on the booking. */
+  doctorList: Opt[];
   /** Unanswered calls in a row on this inquiry so far. */
   noAnswerStreak: number;
   retryDate: string;
@@ -251,6 +254,7 @@ export function CallPanel({
                 <span>{d.otherTime}</span>
                 <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
               </label>
+              {doctorList.length > 0 ? <Chips label={d.list_doctor} items={doctorList} value={doctor} onChange={setDoctor} /> : null}
               {doctors.length > 0 ? <Chips label={d.recentDoctors} items={doctors.map((n) => ({ id: n, label: n }))} value={doctor} onChange={setDoctor} /> : null}
               <label className="crm-field" style={{ maxWidth: 320 }}>
                 <span>{d.doctor}</span>

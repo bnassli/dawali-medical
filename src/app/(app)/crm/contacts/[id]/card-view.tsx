@@ -75,13 +75,18 @@ export async function ContactCardView({
   const canWrite = actor.permissions.has(PERMISSIONS.CRM_WRITE);
   const canManage = actor.permissions.has(PERMISSIONS.CRM_MANAGE);
   const seePatients = actor.permissions.has(PERMISSIONS.PATIENT_READ);
-  const [options, agents, sameNumber, doctors] = await Promise.all([
+  const [options, agents, sameNumber, recentDoctors] = await Promise.all([
     listCrmOptions(db, actor),
     canManage ? listCrmAgents(db, actor) : Promise.resolve([]),
     canWrite && seePatients && !card.patient ? searchCrm(db, actor, card.phone) : Promise.resolve(null),
     canWrite ? listRecentDoctors(db, actor, now) : Promise.resolve([]),
   ]);
   const list = (code: CrmOptionView["listCode"]) => options.filter((o) => o.listCode === code).map((o) => ({ id: o.id, label: optLabel(o, lang) }));
+  // The booking keeps the doctor's name as text (Clinicy is the booking system in C1), so the
+  // listed doctor's Arabic label is the stored value whatever the screen language.
+  const doctorList = options.filter((o) => o.listCode === "doctor").map((o) => ({ id: o.label, label: optLabel(o, lang) }));
+  const doctors = recentDoctors.filter((n) => !doctorList.some((o) => o.id === n));
+  const doctorNames = [...doctorList.map((o) => o.id), ...doctors];
   const local = localParts(now, timeZone);
   const tomorrow = addDays(local.date, 1);
   const inOneHour = localParts(new Date(now.getTime() + 3600000), timeZone);
@@ -207,6 +212,7 @@ export async function ContactCardView({
               today={local.date}
               dayAfter={addDays(local.date, 2)}
               doctors={doctors}
+              doctorList={doctorList}
               noAnswerStreak={card.noAnswerStreak}
               tomorrow={tomorrow}
               retryDate={addDays(local.date, 90)}
@@ -293,7 +299,7 @@ export async function ContactCardView({
                       <AppointmentButton id={a.id} version={a.version} status="attended" label={d.attended} />
                       <AppointmentButton id={a.id} version={a.version} status="no_show" label={d.noShow} />
                       <AppointmentButton id={a.id} version={a.version} status="cancelled" label={d.cancelAppt} />
-                      <RescheduleForm d={d} appointmentId={a.id} version={a.version} branches={list("branch")} branchId={q?.branchId ?? list("branch")[0]?.id ?? ""} tomorrow={tomorrow} />
+                      <RescheduleForm d={d} appointmentId={a.id} version={a.version} branches={list("branch")} branchId={q?.branchId ?? list("branch")[0]?.id ?? ""} tomorrow={tomorrow} doctors={doctorNames} />
                     </div>
                   ) : null}
                   {canWrite && a.reconciliation === "unchecked" && a.status !== "rescheduled" ? (

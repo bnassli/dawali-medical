@@ -1026,3 +1026,10 @@ the other changes to that person's CRM records (owner, marketing, transfers, app
 follow-ups — read from their audit entries, calls excluded); every saved click confirms with
 a short message; the greeting follows the time of day and the side menu has icons. The
 branch directory stays out until the clinic supplies its data.
+C1 follow-up (2026-12-23), first-release scope: the release goes in two steps. Step 1 is this
+CRM with booking still in Clinicy, plus a doctor list; step 2 is the calendar (C2). The doctor
+list is one more crm_options list (`doctor`, migration 0018, managed with crm.manage like the
+others, empty until the clinic adds its doctors): its names are offered as one-tap choices when
+a booking or a reschedule is recorded, before the doctors booked recently. The appointment still
+stores the doctor's name as text, because Clinicy stays the booking system in C1 and a doctor
+not on the list must still be recordable.

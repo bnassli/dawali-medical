@@ -276,7 +276,7 @@ insert-only, CHECKs on type and non-zero quantity). New env: `ANTHROPIC_API_KEY`
 
 ## C1 additions (ADR-046) — migration `0016_crm_c1.sql`
 Seven additive tables; nothing existing changes.
-- `crm_options` — the CRM pick lists (branch, interest with its clinic in `group_label`, source, channel, lost_reason, wrong_number_reason, answered_topic, referral_kind); retired, never deleted; seeded by the migration.
+- `crm_options` — the CRM pick lists (branch, interest with its clinic in `group_label`, source, channel, lost_reason, wrong_number_reason, answered_topic, referral_kind, doctor); retired, never deleted; seeded by the migration (the doctor list starts empty: the clinic adds its doctors).
 - `crm_contacts` — a person: name, phone as typed + normalised `phone_key` (not unique: families share numbers), language, owner, no-marketing flag, optional confirmed link to `patients`, `version`.
 - `crm_inquiries` — one request: interest, source, channel, branch, campaign, status (new/contacted/interested/booked/attended/answered/lost; lost needs a reason), after-hours flag, retry date, pending branch transfer, `version`.
 - `crm_calls` — append-only (trigger `crm_calls_no_update_delete`): outcome, direction, details (jsonb, option ids and short text), note.
@@ -286,3 +286,4 @@ Seven additive tables; nothing existing changes.
 
 Audit actions: `crm.contact_create`, `crm.contact_update`, `crm.contact_owner`, `crm.contact_marketing`, `crm.contact_link_patient`, `crm.contact_unlink_patient`, `crm.inquiry_open`, `crm.inquiry_transfer_request|accept|cancel`, `crm.call_log`, `crm.missed_call`, `crm.missed_call_dismiss`, `crm.appointment_status`, `crm.appointment_reschedule`, `crm.appointment_reconcile`, `crm.task_create`, `crm.task_done`, `crm.task_cancel`, `crm.option_add`, `crm.option_retire|reactivate`.
 - Migration `0017_crm_option_codes.sql` (ADR-046 follow-up): `crm_options.code` (nullable, unique per list) for the options the workflow recognises; the website-form channel gets `website_form`.
+- Migration `0018_crm_doctor_list.sql` (ADR-046 follow-up): the `list_code` CHECK also allows `doctor`.
