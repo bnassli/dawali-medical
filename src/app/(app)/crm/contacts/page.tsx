@@ -9,11 +9,14 @@ import { WithCard, withOpen } from "../_ui/with-card";
 import { CardFromFileButton, MissedCallButton, NewContactForm, type Pick } from "./new-contact-form";
 
 /** C1 (ADR-046): find the person on the line, or register them. */
-export default async function CrmContactsPage({ searchParams }: { searchParams: Promise<{ q?: string; new?: string; open?: string }> }) {
+export default async function CrmContactsPage({ searchParams }: { searchParams: Promise<{ q?: string; new?: string; open?: string; in?: string }> }) {
   const actor = await requireActor();
   const { lang, d } = await crmLang();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
+  // Reached from the "incoming call" button: the call is logged as inbound by default.
+  const incoming = sp.in === "1";
+  const inParam = incoming ? "1" : undefined;
   const db = getDb();
   const [result, options] = await Promise.all([searchCrm(db, actor, q), listCrmOptions(db, actor)]);
   const canWrite = actor.permissions.has(PERMISSIONS.CRM_WRITE);
@@ -25,7 +28,7 @@ export default async function CrmContactsPage({ searchParams }: { searchParams: 
   // Which of the four steps the agent is on: search, pick or register, then the card's outcome.
   const step = sp.open ? 3 : q || sp.new === "1" ? 2 : 1;
   const steps = [d.step1, d.step2, d.step3, d.step4];
-  const openHref = (id: string) => withOpen("/crm/contacts", { q: q || undefined }, id);
+  const openHref = (id: string) => withOpen("/crm/contacts", { q: q || undefined, in: inParam }, id);
 
   const body = (
     <>
@@ -42,9 +45,10 @@ export default async function CrmContactsPage({ searchParams }: { searchParams: 
             <span>{d.searchLabel}</span>
             <input name="q" defaultValue={q} placeholder={d.searchPlaceholder} autoFocus autoComplete="off" />
           </label>
+          {incoming ? <input type="hidden" name="in" value="1" /> : null}
           <button type="submit">{d.search}</button>
           {canWrite ? (
-            <Link className="crm-btn soft" href={`/crm/contacts?new=1${q ? `&q=${encodeURIComponent(q)}` : ""}`}>
+            <Link className="crm-btn soft" href={`/crm/contacts?new=1${q ? `&q=${encodeURIComponent(q)}` : ""}${incoming ? "&in=1" : ""}`}>
               {d.newContact}
             </Link>
           ) : null}
@@ -116,6 +120,7 @@ export default async function CrmContactsPage({ searchParams }: { searchParams: 
                       sourceId={list("source").find((s) => s.label === (lang === "en" ? "Patient referral" : "من مريض"))?.id ?? def("source")}
                       channelId={def("channel")}
                       branchId={def("branch")}
+                      incoming={incoming}
                     />
                   ) : null}
                 </div>
@@ -137,12 +142,12 @@ export default async function CrmContactsPage({ searchParams }: { searchParams: 
       ) : null}
 
       {showForm ? (
-        <NewContactForm d={d} phone={result.phoneKey ? q : ""} interests={list("interest")} branches={list("branch")} channels={list("channel")} sources={list("source")} />
+        <NewContactForm d={d} phone={result.phoneKey ? q : ""} interests={list("interest")} branches={list("branch")} channels={list("channel")} sources={list("source")} incoming={incoming} />
       ) : null}
     </>
   );
   return (
-    <WithCard actor={actor} openId={sp.open} closeHref={withOpen("/crm/contacts", { q: q || undefined }, null)} lang={lang} d={d}>
+    <WithCard actor={actor} openId={sp.open} closeHref={withOpen("/crm/contacts", { q: q || undefined, in: inParam }, null)} lang={lang} d={d} incoming={incoming}>
       {body}
     </WithCard>
   );

@@ -59,6 +59,7 @@ export async function ContactCardView({
   lang,
   d,
   closeHref,
+  incoming = false,
 }: {
   actor: ActorContext;
   id: string;
@@ -66,6 +67,8 @@ export async function ContactCardView({
   d: CrmDict;
   /** Beside a list: where the close link goes. */
   closeHref?: string;
+  /** Opened from the incoming-call button: the call form starts on "inbound". */
+  incoming?: boolean;
 }) {
   const db = getDb();
   const timeZone = getEnv().APP_TIME_ZONE;
@@ -151,7 +154,7 @@ export async function ContactCardView({
             </div>
             {closeHref ? (
               <div className="crm-row" style={{ flexWrap: "nowrap" }}>
-                <Link className="crm-btn plain small" href={`/crm/contacts/${card.id}`}>
+                <Link className="crm-btn plain small" href={`/crm/contacts/${card.id}${incoming ? "?in=1" : ""}`}>
                   {d.fullPage}
                 </Link>
                 <Link className="crm-btn plain small" href={closeHref} aria-label={d.closeCard}>
@@ -213,6 +216,7 @@ export async function ContactCardView({
               dayAfter={addDays(local.date, 2)}
               doctors={doctors}
               doctorList={doctorList}
+              defaultDirection={incoming ? "inbound" : "outbound"}
               noAnswerStreak={card.noAnswerStreak}
               tomorrow={tomorrow}
               retryDate={addDays(local.date, 90)}

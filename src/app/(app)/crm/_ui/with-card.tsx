@@ -22,6 +22,7 @@ export async function WithCard({
   lang,
   d,
   children,
+  incoming = false,
 }: {
   actor: ActorContext;
   openId: string | undefined;
@@ -29,9 +30,11 @@ export async function WithCard({
   lang: CrmLang;
   d: CrmDict;
   children: React.ReactNode;
+  /** The card's call form starts on "inbound". */
+  incoming?: boolean;
 }) {
   if (!openId) return <>{children}</>;
-  const card = await ContactCardView({ actor, id: openId, lang, d, closeHref });
+  const card = await ContactCardView({ actor, id: openId, lang, d, closeHref, incoming });
   return (
     <div className="crm-split">
       <div className="crm-split-list">{children}</div>

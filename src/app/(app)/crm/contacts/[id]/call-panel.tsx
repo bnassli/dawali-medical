@@ -66,6 +66,7 @@ export function CallPanel({
   dayAfter,
   doctors,
   doctorList,
+  defaultDirection = "outbound",
   noAnswerStreak,
   retryDate,
 }: {
@@ -87,6 +88,8 @@ export function CallPanel({
   doctors: string[];
   /** The clinic's doctors (crm_options list "doctor"): id is the name stored on the booking. */
   doctorList: Opt[];
+  /** "inbound" when the card was opened from the incoming-call button. */
+  defaultDirection?: "inbound" | "outbound";
   /** Unanswered calls in a row on this inquiry so far. */
   noAnswerStreak: number;
   retryDate: string;
@@ -94,8 +97,9 @@ export function CallPanel({
   const router = useRouter();
   const [callId, setCallId] = useState(newMutationId);
   const [apptId, setApptId] = useState(newMutationId);
-  // Whether the person called us or we called them; staff choose it each time (outbound by default).
-  const [direction, setDirection] = useState<"inbound" | "outbound">("outbound");
+  // Whether the person called us or we called them: inbound when the card was opened from the
+  // incoming-call button, otherwise outbound; staff can change it each time.
+  const [direction, setDirection] = useState<"inbound" | "outbound">(defaultDirection);
   const [outcome, setOutcome] = useState<CallOutcome | null>(null);
   const [need, setNeed] = useState("");
   const [bestTime, setBestTime] = useState("");
@@ -126,7 +130,7 @@ export function CallPanel({
   function reset() {
     setCallId(newMutationId());
     setApptId(newMutationId());
-    setDirection("outbound");
+    setDirection(defaultDirection);
     setOutcome(null);
     setNeed("");
     setBestTime("");

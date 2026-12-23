@@ -35,6 +35,7 @@ export function NewContactForm({
   branches,
   channels,
   sources,
+  incoming = false,
 }: {
   d: CrmDict;
   phone: string;
@@ -42,6 +43,8 @@ export function NewContactForm({
   branches: Pick[];
   channels: Pick[];
   sources: Pick[];
+  /** Reached from the incoming-call button: the card opens with the call set to inbound. */
+  incoming?: boolean;
 }) {
   const router = useRouter();
   const [ids] = useState(() => ({ id: newMutationId(), inquiryId: newMutationId() }));
@@ -64,7 +67,7 @@ export function NewContactForm({
         start(async () => {
           const r = await createContactAction({ ...ids, phone, fullName, language, interestId, branchId, channelId, sourceId, campaign: campaign || null });
           if (!r.ok) return setError(r.message);
-          router.push(`/crm/contacts/${ids.id}`);
+          router.push(`/crm/contacts/${ids.id}${incoming ? "?in=1" : ""}`);
         });
       }}
     >
@@ -145,6 +148,7 @@ export function CardFromFileButton({
   sourceId,
   channelId,
   branchId,
+  incoming = false,
 }: {
   d: CrmDict;
   patientId: string;
@@ -152,6 +156,7 @@ export function CardFromFileButton({
   sourceId: string;
   channelId: string;
   branchId: string;
+  incoming?: boolean;
 }) {
   const router = useRouter();
   const [ids] = useState(() => ({ id: newMutationId(), inquiryId: newMutationId() }));
@@ -167,7 +172,7 @@ export function CardFromFileButton({
           start(async () => {
             const r = await contactFromPatientAction({ ...ids, patientId, interestId, sourceId, channelId, branchId });
             if (!r.ok) return setError(r.message);
-            router.push(`/crm/contacts/${ids.id}`);
+            router.push(`/crm/contacts/${ids.id}${incoming ? "?in=1" : ""}`);
           })
         }
       >

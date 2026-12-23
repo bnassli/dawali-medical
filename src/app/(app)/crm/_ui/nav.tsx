@@ -58,7 +58,7 @@ export function CrmSideNav({
   const path = usePathname();
   return (
     <nav className="crm-side" aria-label={label}>
-      <Link href="/crm/contacts?new=1" className="crm-call">
+      <Link href="/crm/contacts?new=1&in=1" className="crm-call">
         <Icon name="call" />
         <span>{callLabel}</span>
       </Link>
