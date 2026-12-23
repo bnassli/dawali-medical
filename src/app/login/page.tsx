@@ -9,7 +9,7 @@ export default async function LoginPage({
 }) {
   const actor = await getCurrentActor();
   if (actor) {
-    redirect("/patients");
+    redirect("/"); // C1 (ADR-046): "/" sends the call center to the CRM, everyone else to Patients.
   }
 
   const { error } = await searchParams;

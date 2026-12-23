@@ -971,3 +971,84 @@ the composer, only recorded values are used: a leg with nothing recorded has no 
 an empty field leaves no broken sentence. Only new drafts change: saved and finalized
 report versions are never recomposed. The on-screen preview now splits a section's
 paragraphs at a blank line, as the .docx always did. No schema change.
+
+ADR-046: C1 — Call-center CRM, booking followed in Clinicy. Product Owner choice of
+2026-12-22: the CRM is built inside this system (one patient record shared with doctors),
+first for the call-center and reception staff; appointments stay booked in Clinicy for C1
+and move into this system in C2 (Clinicy and iCare both run today, with no link). Design
+agreed on a clickable prototype first. A contact is a PERSON (one card); each request is an
+INQUIRY with its own interest, branch, arrival channel, source and campaign, and status
+new → contacted → interested → booked → attended, or closed as answered (not a loss) or
+lost (reason required, optional "try again on" date). Every call is an append-only row
+(trigger) with a one-tap outcome — no answer, busy, interested, booked, answered,
+referred, not interested, wrong number — and only the details that outcome needs; a
+follow-up date and time becomes a task, the task the call was made from is closed, and a
+referral or complaint becomes a task for the doctors or the supervisor. Appointments have
+their own internal id from day one (C2 keeps the rows), the Clinicy reference, and a
+reconciliation mark (to check / matches / does not match) until there is a link.
+Attendance is marked on the appointment and the actual visit is linked to it (only a
+visit of the linked patient), so a second visit never closes the wrong booking; past the
+60-minute grace without a decision an appointment is "awaiting attendance decision"; a
+no-show or cancellation creates a rebooking task; a reschedule keeps the old row
+(rescheduled) and links the new one. Phones are matched on a normalised key (Arabic
+digits, +966 / 00966 / 05 forms; international numbers keep their digits); a number can
+belong to several people (a family), so search shows everyone on it and linking a contact
+to a patient file is an explicit, confirmed step. A missed call keeps the number on Today
+until the person is registered or it is dismissed. Branch transfers wait until the other
+branch accepts. Owners: an agent takes or releases a person; giving one to someone else
+needs crm.manage. "Stop marketing" is a flag on the person; service calls continue.
+Today orders the work: team referrals, attendance decisions, missed calls, new inquiries
+(oldest first, flagged after 15 minutes, counted from the next opening when they arrived
+after hours — opening hours in modules/crm/constants.ts), late and due follow-ups,
+tomorrow's appointments to confirm, transfers to accept. Permissions: crm.read,
+crm.write, crm.manage; new role CALL_CENTER (patient.read + crm.read + crm.write: it can
+find a patient to link a card but has no visit, clinical, report or file access); Reception
+gains crm.read/write, Doctor crm.read, Admin all. Every change is audited (crm.*);
+concurrent edits are refused by version; client-chosen ids make repeated submits harmless.
+The values staff pick from (branches, interests grouped by clinic, sources, channels, lost
+/ wrong-number reasons, answered topics, referral kinds) are data in crm_options, seeded by
+the migration and managed on /crm/options (CLAUDE.md rule #10). Screens: Arabic (RTL) by
+default with an English switch, a calm pastel look; the call center lands on /crm after
+login. Not in C1: website-form / ad / WhatsApp integrations, the branch directory (prices,
+doctors, approved answers — data the clinic must supply), reports and campaign ROI, booking
+inside Dawali (C2). Migration 0016 is additive (rollback in its header).
+C1 follow-up (2026-12-23), after comparing the build with the prototype item by item: the
+card opens beside the list it was opened from (Today, search, follow-ups, appointments;
+`?open=<id>`, stacking on narrow screens) and still has its own page; the search screen shows
+the four steps with the current one marked; website-form requests come first among new
+inquiries with a "website request" mark (crm_options gains a stable `code`, migration 0017,
+the website-form channel = `website_form`); WhatsApp opens with a ready, service-only
+message in the person's language; each outcome offers its own call-again choices ("busy":
+in 1 hour, in 2 hours, this evening) and "no answer" shows the attempt number; a booking
+offers today / tomorrow / the day after, the usual times and the doctors booked recently;
+a transfer is accepted or cancelled from the card too; the card's history merges calls with
+the other changes to that person's CRM records (owner, marketing, transfers, appointments,
+follow-ups — read from their audit entries, calls excluded); every saved click confirms with
+a short message; the greeting follows the time of day and the side menu has icons. The
+branch directory stays out until the clinic supplies its data.
+C1 follow-up (2026-12-23), first-release scope: the release goes in two steps. Step 1 is this
+CRM with booking still in Clinicy, plus a doctor list; step 2 is the calendar (C2). The doctor
+list is one more crm_options list (`doctor`, migration 0018, managed with crm.manage like the
+others, empty until the clinic adds its doctors): its names are offered as one-tap choices when
+a booking or a reschedule is recorded, before the doctors booked recently. The appointment still
+stores the doctor's name as text, because Clinicy stays the booking system in C1 and a doctor
+not on the list must still be recordable.
+Call log (same step): `/crm/calls` lists every call logged on a day, newest first, with the
+person, direction, outcome, note and who logged it, filtered by outcome, direction, agent and
+name or number, with a count per outcome. It is read-only (calls stay append-only and are
+logged from the card); it is readable with crm.read and shows at most 300 rows a day.
+Agent report (same step): `/crm/agent-report` shows, for a period of up to 92 days (today, yesterday,
+last 7 days, this month or chosen dates), each agent's calls (inbound / outbound), calls where
+someone answered (any outcome but no answer and busy), bookings, booking rate (bookings ÷
+reached calls), follow-ups done and done on time, and the follow-ups they own that are overdue
+now. A manager (crm.manage) sees every agent and the total; an agent (crm.write) sees only their
+own row; doctors (crm.read only) do not see it. Counts only, no caller names or notes. No new
+table or migration: it reads crm_calls and crm_tasks.
+Manager dashboard (same step, crm.manage only): `/crm/dashboard` for a period of up to 92 days.
+Inquiries are a cohort by the day they arrived (status as it is now): total, reached, booked
+(has an appointment or is booked/attended), attended, lost with reasons, conversion, median time
+to the first call (from the next opening when after hours) and how many within the 15-minute
+alert, broken down by source, channel, branch and interest. Appointments count by their time:
+status, attendance (attended ÷ attended + no-show), cancel/move rate, reconciliation, by branch
+and by doctor. Calls by day and by weekday × hour; follow-ups open, overdue and due today; the
+team table from the agent report. Counts only, no caller names, phones or notes; no migration.

@@ -113,6 +113,34 @@
       "when": 1791815065891,
       "tag": "0015_stock_write_offs",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797981818437,
+      "tag": "0016_crm_c1",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798047522857,
+      "tag": "0017_crm_option_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798054774691,
+      "tag": "0018_crm_doctor_list",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798055753940,
+      "tag": "0019_crm_call_log",
+      "breakpoints": true
     }
   ]
 }

@@ -35,5 +35,5 @@ export async function loginAction(formData: FormData): Promise<void> {
     throw err;
   }
 
-  redirect("/patients");
+  redirect("/"); // C1 (ADR-046): "/" sends the call center to the CRM, everyone else to Patients.
 }

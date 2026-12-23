@@ -33,3 +33,12 @@ Existing databases get these by re-running `npm run db:seed` (role permissions a
 `report.finalize` (R5, ADR-034): finalize or amend a report; Doctor only. Drafts need `clinical.write`.
 
 `inventory.read`, `inventory.manage` (Inventory role, Admin), `inventory.consume` (Doctor, Nurse/Assistant) — I1, ADR-035.
+
+## CRM permissions and the Call Center role (C1, ADR-046)
+| Code | Admin | Doctor | Nurse/Assistant | Reception | Inventory | Call Center |
+|---|---|---|---|---|---|---|
+| crm.read | yes | yes | no | yes | no | yes |
+| crm.write | yes | no | no | yes | no | yes |
+| crm.manage (pick lists, give a person to another agent) | yes | no | no | no | no | no |
+
+Call Center also has `patient.read` (to find and link a patient's file by phone, name or file number) and nothing else: no visits, clinical tabs, reports or files. The CRM screens show contact and booking details only. Existing databases get the role and permissions by re-running `npm run db:seed`.
