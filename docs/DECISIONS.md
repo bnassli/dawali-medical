@@ -1044,3 +1044,11 @@ reached calls), follow-ups done and done on time, and the follow-ups they own th
 now. A manager (crm.manage) sees every agent and the total; an agent (crm.write) sees only their
 own row; doctors (crm.read only) do not see it. Counts only, no caller names or notes. No new
 table or migration: it reads crm_calls and crm_tasks.
+Manager dashboard (same step, crm.manage only): `/crm/dashboard` for a period of up to 92 days.
+Inquiries are a cohort by the day they arrived (status as it is now): total, reached, booked
+(has an appointment or is booked/attended), attended, lost with reasons, conversion, median time
+to the first call (from the next opening when after hours) and how many within the 15-minute
+alert, broken down by source, channel, branch and interest. Appointments count by their time:
+status, attendance (attended ÷ attended + no-show), cancel/move rate, reconciliation, by branch
+and by doctor. Calls by day and by weekday × hour; follow-ups open, overdue and due today; the
+team table from the agent report. Counts only, no caller names, phones or notes; no migration.

@@ -6,6 +6,7 @@ import { auditLogs, crmAppointments, crmCalls, crmInquiries, crmTasks } from "@/
 import {
   addCrmOption,
   agentReport,
+  managerDashboard,
   answerableFrom,
   completeTask,
   createContact,
@@ -462,7 +463,8 @@ describe("C1 CRM: callers, calls, appointments, follow-ups (ADR-046)", () => {
   it("the call log lists one day's calls with who logged them, filtered by outcome, agent and name", async () => {
     const day = "2027-03-08";
     const at = (time: string) => zonedToUtc(day, time, TZ);
-    const s = uniqueSuffix();
+    // A letter first: an all-digit suffix would be searched as a phone number.
+    const s = `x${uniqueSuffix()}`;
     const a = await newCaller(`Log A ${s}`, randomMobile(), at("12:30"));
     const b = await newCaller(`Log B ${s}`, randomMobile(), at("12:30"));
     await call(a.id, { outcome: "no_answer" }, at("13:00"));
@@ -482,6 +484,38 @@ describe("C1 CRM: callers, calls, appointments, follow-ups (ADR-046)", () => {
     const inbound = (await listCallLog(db, agent, { date: day, q: s, direction: "inbound" }, { timeZone: TZ })).rows;
     expect(inbound.map((r) => [r.contactId, r.direction])).toEqual([[b.id, "inbound"]]);
     await expect(listCallLog(db, storekeeper, { date: day }, { timeZone: TZ })).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("the manager dashboard counts inquiries by arrival day, their bookings, losses, first-call time and appointments", async () => {
+    const day = "2027-04-14"; // a Wednesday
+    const at = (time: string) => zonedToUtc(day, time, TZ);
+    const view = () => managerDashboard(db, admin, { from: day, to: day }, { now: at("20:00"), timeZone: TZ });
+    const before = await view();
+    const a = await newCaller(undefined, randomMobile(), at("12:00"));
+    const b = await newCaller(undefined, randomMobile(), at("12:00"));
+    await newCaller(undefined, randomMobile(), at("12:00"));
+    const appointmentId = randomUUID();
+    await call(a.id, { outcome: "booked", inquiryId: a.inquiryId, booking: { appointmentId, clinicyRef: `R-${randomUUID().slice(0, 6)}`, date: day, time: "14:30", doctorName: "د. سارة", branchId: opt("branch", "الرياض") } }, at("12:05"));
+    const lostReason = opt("lost_reason", "الطبيب غير متوفر");
+    await call(b.id, { outcome: "not_interested", inquiryId: b.inquiryId, reasonId: lostReason }, at("12:20"));
+    await setAppointmentStatus(db, reception, { id: appointmentId, expectedVersion: 1, status: "attended" }, at("15:00"));
+    const after = await view();
+    expect(after.inquiries.total - before.inquiries.total).toBe(3);
+    expect(after.inquiries.booked - before.inquiries.booked).toBe(1);
+    expect(after.inquiries.lost - before.inquiries.lost).toBe(1);
+    expect(after.inquiries.response.attempted - before.inquiries.response.attempted).toBe(2);
+    expect(after.inquiries.response.withinAlert - before.inquiries.response.withinAlert).toBe(1);
+    expect(after.inquiries.response.notAttempted - before.inquiries.response.notAttempted).toBe(1);
+    const reason = (x: typeof after) => x.inquiries.lostReasons.find((l) => l.option.id === lostReason)?.count ?? 0;
+    expect(reason(after) - reason(before)).toBe(1);
+    const snap = (x: typeof after) => x.bySource.find((s) => s.id === opt("source", "سناب شات"))?.inquiries ?? 0;
+    expect(snap(after) - snap(before)).toBe(3);
+    expect(after.appointments.byStatus.attended - before.appointments.byStatus.attended).toBe(1);
+    const sara = (x: typeof after) => x.appointments.byDoctor.find((r) => r.name === "د. سارة")?.attended ?? 0;
+    expect(sara(after) - sara(before)).toBe(1);
+    expect(after.calls.heat[3]![12]! - before.calls.heat[3]![12]!).toBe(2);
+    expect(after.daily).toHaveLength(1);
+    await expect(managerDashboard(db, agent, { from: day, to: day }, { timeZone: TZ })).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("the agent report counts calls, bookings and follow-ups per agent; an agent sees only their own row", async () => {

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTransition } from "react";
 import { setCrmLanguageAction } from "../actions";
 
-export type CrmIcon = "call" | "calls" | "reports" | "today" | "contacts" | "appointments" | "tasks" | "options";
+export type CrmIcon = "call" | "calls" | "dashboard" | "reports" | "today" | "contacts" | "appointments" | "tasks" | "options";
 
 /** Simple line icons for the side menu (drawn here, no icon library). */
 function Icon({ name }: { name: CrmIcon }) {
@@ -22,6 +22,8 @@ function Icon({ name }: { name: CrmIcon }) {
           <path {...p} d="M5 4h3l2 5-2 1.5a11 11 0 0 0 5.5 5.5L15 14l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z" />
           <path {...p} d="M15 4h6M15 8h6" />
         </>
+      ) : name === "dashboard" ? (
+        <path {...p} d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" />
       ) : name === "reports" ? (
         <path {...p} d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />
       ) : name === "today" ? (
